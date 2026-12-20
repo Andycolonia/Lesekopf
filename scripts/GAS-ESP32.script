@@ -31,6 +31,12 @@ zzahl=0.95
 ; Setupline
 +1,0,c,1,-500,Gas
 1,1-0:1.8.0*255(@%factor%,Gesamtverbrauch,m³,total,18)
+>S
+; Zaehlerstand jede volle Stunde (ab Geraetestart) sichern, sonst nur um Mitternacht und bei Neustart.
+; Stromausfall verliert hoechstens 1 Stunde. Es gibt nur einen Speicherstand, er wird jedes Mal ueberschrieben.
+if (upsecs%3600==0) {
+=>sensor53 r
+}
 ; WEB INTERFACE
 >W
 ; Energie (kWh = m3 * Brennwert * Zustandszahl) und Kosten

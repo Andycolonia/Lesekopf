@@ -51,6 +51,8 @@ pm3=kfak*gpreis
 >S
 if (save==1) {
 save=0
+; Zaehlerstand sichern (die Firmware sichert ihn sonst nur um Mitternacht und bei Neustart)
+=>sensor53 r
 svars
 }
 if (sml[1]>0) {
@@ -108,6 +110,11 @@ yval=GasTotal
 }
 dval=GasTotal
 svars
+}
+; zusaetzlich jede volle Stunde speichern (Stromausfall verliert hoechstens 1 Stunde)
+; es gibt nur einen Speicherstand, er wird jedes Mal ueberschrieben
+if (mins==0) {
+save=1
 }
 if (smlj>0) {
 =>publish tele/%topic%/GAS_STATS {"m3_Tag":%2m3t%,"m3_Monat":%2m3m%,"m3_Jahr":%2m3j%,"m3_Gesamt":%2GasTotal%,"kWh_Tag":%2kwt%,"kWh_Monat":%2kwm%,"kWh_Jahr":%2kwj%,"kWh_Gesamt":%2kwg%}

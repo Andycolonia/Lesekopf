@@ -58,6 +58,8 @@ smlj=0
 >S
 if (save==1) {
 save=0
+; Zaehlerstand sichern (die Firmware sichert ihn sonst nur um Mitternacht und bei Neustart)
+=>sensor53 r
 svars
 print Daten wurden gespeichert
 }
@@ -117,6 +119,11 @@ yval=GasTotal
 dval=GasTotal
 ; nur 1x um Mitternacht speichern
 svars
+}
+; zusaetzlich jede volle Stunde speichern (Stromausfall verliert hoechstens 1 Stunde)
+; es gibt nur einen Speicherstand, er wird jedes Mal ueberschrieben
+if (mins==0) {
+save=1
 }
 }
 ; WEB INTERFACE
