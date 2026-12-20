@@ -117,6 +117,8 @@ print Daten wurden gespeichert
 if (sml[1]>0) {
 smlj=1
 }
+; Zaehlerstand jede Sekunde uebernehmen (sonst nach Neustart bis zu 60 s negative Anzeige)
+GasTotal=sml[1]
 ; Warte auf NTP
 if (year<2020) {
 print NTP not ready
@@ -189,11 +191,12 @@ Tagesverbrauch{m}%2((GasTotal-dval)*brennwert*zzahl)% kWh
 Monatsverbrauch{m}%2((GasTotal-mval)*brennwert*zzahl)% kWh
 Jahresverbrauch{m}%2((GasTotal-yval)*brennwert*zzahl)% kWh
 ; Kosten (kWh * Preis pro kWh)
+; Achtung: der Scripter rechnet streng von links nach rechts (kein Punkt vor Strich) -> Klammern noetig
 Gaspreis{m}%3(gpreis)% €/kWh
 Grundpreis{m}%2(grundpreis)% €/Monat
-Tageskosten{m}%2((GasTotal-dval)*brennwert*zzahl*gpreis+grundpreis*12/365)% €
+Tageskosten{m}%2((GasTotal-dval)*brennwert*zzahl*gpreis+(grundpreis*12/365))% €
 Monatskosten{m}%2((GasTotal-mval)*brennwert*zzahl*gpreis+grundpreis)% €
-Jahreskosten{m}%2((GasTotal-yval)*brennwert*zzahl*gpreis+grundpreis*month)% €
+Jahreskosten{m}%2((GasTotal-yval)*brennwert*zzahl*gpreis+(grundpreis*month))% €
 Gesamtkosten{m}%2(GasTotal*brennwert*zzahl*gpreis)% €
 ; Zeit
 Datum{m}%s(2.0day)%.%s(2.0month)%.%s(2.0year)% - %s(2.0hours)%:%s(2.0mins)%:%s(2.0secs)%

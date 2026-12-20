@@ -92,9 +92,10 @@ kwt=m3t*kfak
 kwm=m3m*kfak
 kwj=m3j*kfak
 kwg=GasTotal*kfak
-eut=kwt*gpreis+grundpreis*12/365
+; Klammern noetig: der Scripter rechnet streng von links nach rechts
+eut=kwt*gpreis+(grundpreis*12/365)
 eum=kwm*gpreis+grundpreis
-euj=kwj*gpreis+grundpreis*month
+euj=kwj*gpreis+(grundpreis*month)
 eug=kwg*gpreis
 if ((chg[hour]>0) and (hour==0)) {
 if (day>1) {
