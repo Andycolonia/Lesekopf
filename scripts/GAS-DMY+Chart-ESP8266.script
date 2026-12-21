@@ -1,5 +1,4 @@
 >D 40
-; Gaszähler - DMY + Charts
 ; Chart Script by ottelo.jimdo.de - modified by smart-solutions-westerwald
 ; Faktor laut Gaszaehler: 0,01 m3/Imp => 100 | 0,1 => 10 | 1 => 1
 factor=100
@@ -12,10 +11,8 @@ p:yval=0
 tmp=0
 utm="00d 00h 00m"
 hour=0
-yr=0
 da=1
 save=0
-; Preise/Entprellung: Startseite > Sonstige Einstellungen
 p:gpreis=0.12
 p:grundpreis=0
 p:brennwert=11
@@ -23,6 +20,7 @@ p:zzahl=0.95
 p:deb=500
 zneu=0
 sett=0
+zh=0
 ocs=0
 >B
 =>sensor53 r
@@ -55,18 +53,18 @@ wcs {s}{m}<small>Änderungen werden automatisch gespeichert</small>{e}
 #daysub
 if wm>0 {
 wcs <div id="day" style="text-align:center;width:400px"></div>
-wcs <script language="JavaScript">function drawChart(){
-wcs var data=google.visualization.arrayToDataTable([['Tag','Energie [m3]',{role: 'style'}],
+wcs <script>function drawChart(){
+wcs var data=google.visualization.arrayToDataTable([['Tag','Energie [m3]',{role:'style'}],
 for tmp 1 dcon[-1] 1
-	if (tmp==day) {
-		wcs [%tmp%,%dcon[tmp]%,'red'],
-	}
-	if (tmp<day) {
-		wcs [%tmp%,%dcon[tmp]%,'green'],
-	}
-	if (tmp>day) {
-		wcs [%tmp%,%dcon[tmp]%,''],
-	}
+if (tmp==day) {
+wcs [%tmp%,%dcon[tmp]%,'red'],
+}
+if (tmp<day) {
+wcs [%tmp%,%dcon[tmp]%,'green'],
+}
+if (tmp>day) {
+wcs [%tmp%,%dcon[tmp]%,''],
+}
 next
 wcs ]);
 wcs var options={chartArea:{left:40,width:'86%%'},legend:'none',title:'Tagesverbräuche (Monat %is[month]%)',vAxis:{format:'# m3'},hAxis:{title:'Tag',ticks:[1,5,10,15,20,25,30]}};
@@ -76,18 +74,18 @@ wcs chart.draw(data,options);}google.charts.setOnLoadCallback(drawChart);</scrip
 #monthsub
 if wm>0 {
 wcs <div id="month" style="text-align:center;width:400px"></div>
-wcs <script language="JavaScript">function drawChart(){
-wcs var data=google.visualization.arrayToDataTable([['Monat','Verbrauch [m3]',{role: 'style'}],
+wcs <script>function drawChart(){
+wcs var data=google.visualization.arrayToDataTable([['Monat','Verbrauch [m3]',{role:'style'}],
 for tmp 1 12 1
-	if (tmp<month) {
-		wcs ['%is[tmp]%',%mcon[tmp]%,'green'],
-	}
-	if (tmp==month) {
-		wcs ['%is[tmp]%',%mcon[tmp]%,'red'],
-	}
-	if (tmp>month) {
-		wcs ['%is[tmp]%',%mcon[tmp]%,'blue'],
-	}
+if (tmp<month) {
+wcs ['%is[tmp]%',%mcon[tmp]%,'green'],
+}
+if (tmp==month) {
+wcs ['%is[tmp]%',%mcon[tmp]%,'red'],
+}
+if (tmp>month) {
+wcs ['%is[tmp]%',%mcon[tmp]%,'blue'],
+}
 next
 wcs ]);
 wcs var options={chartArea:{left:40,width:'86%%'},legend:'none',title:'Verbräuche (Jahr %0(year-1)%/%0year%)',vAxis:{format:'# m3'}};
@@ -103,12 +101,11 @@ if (save==1) {
 save=0
 =>sensor53 r
 svars
-print Daten wurden gespeichert
 }
 if (sml[1]>0) {
 smlj=1
 }
-if (sml[1]>0) {
+if ((sml[1]>0) and (zh==0)) {
 GasTotal=sml[1]
 }
 if (zneu>0) {
@@ -116,10 +113,27 @@ if (GasTotal<1) {
 dval=0
 mval=0
 yval=0
+} else {
+tmp=zneu-GasTotal
+if (dval>0) {
+dval=dval+tmp
+}
+if (mval>0) {
+mval=mval+tmp
+}
+if (yval>0) {
+yval=yval+tmp
+}
 }
 =>sensor53 c1 %0(zneu*factor)%
+GasTotal=zneu
 zneu=0
+zh=8
 save=1
+}
+if (zh>0) {
+zh=zh-1
+break
 }
 if (deb<50) {
 deb=50
@@ -130,14 +144,11 @@ ocs=tmp
 save=1
 }
 if (year<2020) {
-print NTP not ready
 break
 }
 if (upsecs%60==0) {
 hour=hours
-yr=year
 utm=s(2.0(int(uptime/1440)))+"d "+s(2.0(int(uptime/60)%24))+"h "+s(2.0(uptime%60))+"m"
-GasTotal=sml[1]
 if (GasTotal>0) {
 if ((dval==0) or (dval>GasTotal)) {
 dval=GasTotal
@@ -169,7 +180,6 @@ yval=GasTotal
 dval=GasTotal
 svars
 }
-; jede volle Stunde speichern (ein Speicherstand, wird ueberschrieben)
 if (mins==0) {
 save=1
 }
@@ -193,8 +203,8 @@ Uptime{m}%utm%
 bu(sett "Einstellungen schliessen" "Sonstige Einstellungen")
 %=#setsub
 $<div style="margin-left:-20px">
-$<script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
-$<script type="text/javascript">google.charts.load('current',{packages:['corechart']});</script>
+$<script src="https://www.gstatic.com/charts/loader.js"></script>
+$<script>google.charts.load('current',{packages:['corechart']});</script>
 %=#daysub
 %=#monthsub
 $<center><span style="font-size:10px;">

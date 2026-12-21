@@ -43,6 +43,7 @@ p:debh=500
 p:debc=1000
 zneu=0
 sett=0
+zh=0
 ocs=0
 ; -- BOOT --
 >B
@@ -102,7 +103,7 @@ if (sml[1]>0) {
 smlj=1
 }
 ; Zaehlerstand jede Sekunde uebernehmen (sonst nach Neustart bis zu 60 s negative Anzeige)
-if (sml[1]>0) {
+if ((sml[1]>0) and (zh==0)) {
 GasTotal=sml[1]
 }
 if (zneu>0) {
@@ -110,10 +111,27 @@ if (GasTotal<1) {
 dval=0
 mval=0
 yval=0
+} else {
+tmp=zneu-GasTotal
+if (dval>0) {
+dval=dval+tmp
+}
+if (mval>0) {
+mval=mval+tmp
+}
+if (yval>0) {
+yval=yval+tmp
+}
 }
 =>sensor53 c1 %0(zneu*factor)%
+GasTotal=zneu
 zneu=0
+zh=8
 save=1
+}
+if (zh>0) {
+zh=zh-1
+break
 }
 if (deb<50) {
 deb=50
