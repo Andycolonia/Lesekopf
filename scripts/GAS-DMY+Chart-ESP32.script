@@ -1,29 +1,11 @@
 >D 40
-;*****
 ; Gaszähler - DMY + Charts
-;
 ; Chart Script by ottelo.jimdo.de - modified by smart-solutions-westerwald
-;
-; Tested by smart-solutions-westerwald
-;*****
-; - Haken bei "Skript aktivieren" setzen
-; - Skript auswaehlen
-; - Speichern anklicken
-;*****
-; Faktor (factor = XXX durch den Wert, abgebildet auf dem Gaszähler, ersetzen 100, 10 oder 1)
-; 1 imp ≙ 0,01 m³  =>  100
-; 1 imp ≙ 0,1 m³   =>  10
-; 1 imp ≙ 1,0 m³   =>  1
+; Faktor laut Gaszaehler: 0,01 m3/Imp => 100 | 0,1 => 10 | 1 => 1
 factor=100
-; -- ARRAYS --
-; Tagesnetzbezug Tabelle 1-31
 M:p:dcon=0 31
-; Monatsverbrauch Tabelle 1-12
 M:p:mcon=0 12
-; -- VARS --
-; Netzbezug [m3]
 GasTotal=0
-; Tages, Monats, Jahres Verbrauch / Einspeisung
 p:mval=0
 p:dval=0
 p:yval=0
@@ -33,31 +15,49 @@ hour=0
 yr=0
 da=1
 save=0
-; >>> ABRECHNUNGSDATEN - alle Werte von der Gasrechnung  <<<
-; Gaspreis pro kWh in EUR (z.B. 0.12 = 12 Cent/kWh)
-gpreis=0.12
-; Grundpreis in EUR pro Monat (brutto, z.B. 12.50). 0 = kein Grundpreis
-grundpreis=0.00
-; Brennwert in kWh/m3 (ca. 10.0 - 11.5)
-brennwert=11.0
-; Zustandszahl / z-Zahl (meist ca. 0.95)
-zzahl=0.95
-; -- BOOT --
+; Preise/Entprellung: Startseite > Sonstige Einstellungen
+p:gpreis=0.12
+p:grundpreis=0
+p:brennwert=11
+p:zzahl=0.95
+p:deb=500
+zneu=0
+sett=0
+ocs=0
 >B
 =>sensor53 r
-; wird für das Monatschart benötigt
 is(0 "Jan|Feb|Mär|Apr|Mai|Jun|Jul|Aug|Sep|Okt|Nov|Dez|")
-;Deaktiviere MQTT beim Start, verhindert das falsche Werte gesendet werden
 smlj=0
-; Anfangszählerstand NICHT hier setzen (wuerde bei jedem Neustart den Zaehler zuruecksetzen).
-; Einmalig in der Konsole setzen: Sensor53 c1 <Zaehlerstand*Faktor>   Bsp. 11608.26 m3 bei Faktor 100 => Sensor53 c1 1160826
-; -- SUBS --
-; Tagesverbrauch Tabelle
+if ((gpreis<=0) or (gpreis>=10)) {
+gpreis=0.12
+grundpreis=0
+}
+if ((brennwert<=5) or (brennwert>=15)) {
+brennwert=11
+}
+if ((zzahl<=0.5) or (zzahl>=1.5)) {
+zzahl=0.95
+}
+if ((deb<50) or (deb>5000)) {
+deb=500
+}
+; ESP32-C3: Reedkontakt am Tasmota-Counter (GPIO4)
+=>Backlog CounterDebounceLow %0deb%;CounterDebounceHigh %0deb%;CounterDebounce %0(deb*2)%
+ocs=gpreis+grundpreis+brennwert+zzahl+deb
+#setsub
+if ((sett>0) and (wm==0)) {
+wcs {s}Zählerstand neu (m³){m}<input type=number step=0.01 placeholder=%2GasTotal% onfocusin=pr(0) onfocusout=pr(1) onchange="siva(value,'zneu')">{e}
+wcs {s}Gaspreis (€/kWh){m}<input type=number step=0.001 value=%3gpreis% onfocusin=pr(0) onfocusout=pr(1) onchange="siva(value,'gpreis')">{e}
+wcs {s}Grundpreis (€/Monat){m}<input type=number step=0.01 value=%2grundpreis% onfocusin=pr(0) onfocusout=pr(1) onchange="siva(value,'grundpreis')">{e}
+wcs {s}Brennwert (kWh/m³){m}<input type=number step=0.001 value=%3brennwert% onfocusin=pr(0) onfocusout=pr(1) onchange="siva(value,'brennwert')">{e}
+wcs {s}Zustandszahl{m}<input type=number step=0.0001 value=%4zzahl% onfocusin=pr(0) onfocusout=pr(1) onchange="siva(value,'zzahl')">{e}
+wcs {s}Entprellung (ms){m}<input type=number step=10 value=%0deb% onfocusin=pr(0) onfocusout=pr(1) onchange="siva(value,'deb')">{e}
+wcs {s}{m}<small>Änderungen werden automatisch gespeichert</small>{e}
+}
 #daysub
 if wm>0 {
 wcs <div id="day" style="text-align:center;width:400px"></div>
 wcs <script language="JavaScript">function drawChart(){
-wcs var cssc={'headerRow':'hRow','rowNumberCell':'hCol','tableCell':'tCell'};
 wcs var data=google.visualization.arrayToDataTable([['Tag','Energie [m3]',{role: 'style'}],
 for tmp 1 dcon[-1] 1
 	if (tmp==day) {
@@ -75,12 +75,10 @@ wcs var options={chartArea:{left:40,width:'86%%'},legend:'none',title:'Tagesverb
 wcs var chart=new google.visualization.ColumnChart(document.getElementById('day'));
 wcs chart.draw(data,options);}google.charts.setOnLoadCallback(drawChart);</script>
 }
-; Netzverbrauch Monat Tabelle
 #monthsub
 if wm>0 {
 wcs <div id="month" style="text-align:center;width:400px"></div>
 wcs <script language="JavaScript">function drawChart(){
-wcs var cssc={'headerRow':'hRow','rowNumberCell':'hCol','tableCell':'tCell'};
 wcs var data=google.visualization.arrayToDataTable([['Monat','Verbrauch [m3]',{role: 'style'}],
 for tmp 1 12 1
 	if (tmp<month) {
@@ -98,41 +96,51 @@ wcs var options={chartArea:{left:40,width:'86%%'},legend:'none',title:'Verbräuc
 wcs var chart=new google.visualization.ColumnChart(document.getElementById('month'));
 wcs chart.draw(data,options);}google.charts.setOnLoadCallback(drawChart);</script>
 }
-;-- SML --
 >M 1
-; Setupline
 +1,0,c,1,-500,Gas
 1,1-0:1.8.0*255(@%factor%,Gesamtverbrauch,m3,total,18)
 #
-; -- JEDE SEKUNDE --
 >S
 if (save==1) {
 save=0
-; Zaehlerstand sichern (die Firmware sichert ihn sonst nur um Mitternacht und bei Neustart)
 =>sensor53 r
 svars
 print Daten wurden gespeichert
 }
-; Start MQTT erst wenn Daten vom Zaehler kommen
 if (sml[1]>0) {
 smlj=1
 }
-; Zaehlerstand jede Sekunde uebernehmen (sonst nach Neustart bis zu 60 s negative Anzeige)
+if (sml[1]>0) {
 GasTotal=sml[1]
-; Warte auf NTP
+}
+if (zneu>0) {
+if (GasTotal<1) {
+dval=0
+mval=0
+yval=0
+}
+=>sensor53 c1 %0(zneu*factor)%
+zneu=0
+save=1
+}
+if (deb<50) {
+deb=50
+}
+tmp=gpreis+grundpreis+brennwert+zzahl+deb
+if (tmp!=ocs) {
+ocs=tmp
+=>Backlog CounterDebounceLow %0deb%;CounterDebounceHigh %0deb%;CounterDebounce %0(deb*2)%
+save=1
+}
 if (year<2020) {
 print NTP not ready
 break
 }
-; alle 60s
 if (upsecs%60==0) {
 hour=hours
 yr=year
-;Zeit seit letztem Boot
 utm=s(2.0(int(uptime/1440)))+"d "+s(2.0(int(uptime/60)%24))+"h "+s(2.0(uptime%60))+"m"
-; kopiere Netzbezug [m3] vom Zaehler (aus SML Variable)
 GasTotal=sml[1]
-; Startwerte setzen, wenn noch leer (Erstinstallation) bzw. Zaehler unter Startwert liegt (Zaehler neu gesetzt)
 if (GasTotal>0) {
 if ((dval==0) or (dval>GasTotal)) {
 dval=GasTotal
@@ -147,67 +155,50 @@ yval=GasTotal
 save=1
 }
 }
-; Tagesverbrauch [m3]
 dcon[day]=GasTotal-dval
-; Monatsverbrauch [m3]
 mcon[month]=GasTotal-mval
-; Tagesverbrauch Berechnung um Mitternacht
 if ((chg[hour]>0) and (hour==0)) {
 if (day>1) {
 da=day
 } else {
-; Monatswechsel
 for tmp (da+1) 31 1
 dcon[tmp]=0
 next
-; monthly values
 mval=GasTotal
 }
 if ((day==1) and (month==1)) {
-; Jahreswechsel (1.1., 00:00)
 yval=GasTotal
 }
-; daily values
 dval=GasTotal
-; nur 1x um Mitternacht speichern
 svars
 }
-; zusaetzlich jede volle Stunde speichern (Stromausfall verliert hoechstens 1 Stunde)
-; es gibt nur einen Speicherstand, er wird jedes Mal ueberschrieben
+; jede volle Stunde speichern (ein Speicherstand, wird ueberschrieben)
 if (mins==0) {
 save=1
 }
 }
-; WEB INTERFACE
 >W
-; web button
 bu(save "gespeichert!" "Daten sofort speichern")
-; Verbrauch
 Tagesverbrauch{m}%2(GasTotal-dval)% m3
 Monatsverbrauch{m}%2(GasTotal-mval)% m3
 Jahresverbrauch{m}%2(GasTotal-yval)% m3
-; Energie (kWh = m3 * Brennwert * Zustandszahl)
 Tagesverbrauch{m}%2((GasTotal-dval)*brennwert*zzahl)% kWh
 Monatsverbrauch{m}%2((GasTotal-mval)*brennwert*zzahl)% kWh
 Jahresverbrauch{m}%2((GasTotal-yval)*brennwert*zzahl)% kWh
-; Kosten (kWh * Preis pro kWh)
-; Achtung: der Scripter rechnet streng von links nach rechts (kein Punkt vor Strich) -> Klammern noetig
 Gaspreis{m}%3(gpreis)% €/kWh
 Grundpreis{m}%2(grundpreis)% €/Monat
 Tageskosten{m}%2((GasTotal-dval)*brennwert*zzahl*gpreis+(grundpreis*12/365))% €
 Monatskosten{m}%2((GasTotal-mval)*brennwert*zzahl*gpreis+grundpreis)% €
 Jahreskosten{m}%2((GasTotal-yval)*brennwert*zzahl*gpreis+(grundpreis*month))% €
 Gesamtkosten{m}%2(GasTotal*brennwert*zzahl*gpreis)% €
-; Zeit
 Datum{m}%s(2.0day)%.%s(2.0month)%.%s(2.0year)% - %s(2.0hours)%:%s(2.0mins)%:%s(2.0secs)%
 Uptime{m}%utm%
+bu(sett "Einstellungen schliessen" "Sonstige Einstellungen")
+%=#setsub
 $<div style="margin-left:-20px">
-; Lade google chart javascript (muss manuell hier geladen werden, wenn im Skript nicht gc() verwendet wird!!)
 $<script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
 $<script type="text/javascript">google.charts.load('current',{packages:['corechart']});</script>
-; Tagesverbrauch Tabelle
 %=#daysub
-; Netzverbrauch und Einspeisung Monat Tabelle
 %=#monthsub
 $<center><span style="font-size:10px;">
 $Original by ottelo.jimdo.de - modified by smart-solutions-westerwald<br>

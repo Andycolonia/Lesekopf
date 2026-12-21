@@ -33,26 +33,48 @@ hour=0
 yr=0
 da=1
 save=0
-; >>> ABRECHNUNGSDATEN - alle Werte von der Gasrechnung  <<<
-; Gaspreis pro kWh in EUR (z.B. 0.12 = 12 Cent/kWh)
-gpreis=0.12
-; Grundpreis in EUR pro Monat (brutto, z.B. 12.50). 0 = kein Grundpreis
-grundpreis=0.00
-; Brennwert in kWh/m3 (ca. 10.0 - 11.5)
-brennwert=11.0
-; Zustandszahl / z-Zahl (meist ca. 0.95)
-zzahl=0.95
+; Preise/Entprellung: Startseite > Sonstige Einstellungen
+p:gpreis=0.12
+p:grundpreis=0
+p:brennwert=11
+p:zzahl=0.95
+p:deb=500
+zneu=0
+sett=0
+ocs=0
 ; -- BOOT --
 >B
 =>sensor53 r
 ;Deaktiviere MQTT beim Start, verhindert das falsche Werte gesendet werden
 smlj=0
-; Anfangszählerstand NICHT hier setzen (wuerde bei jedem Neustart den Zaehler zuruecksetzen).
-; Einmalig in der Konsole setzen: Sensor53 c1 <Zaehlerstand*Faktor>   Bsp. 11608.26 m3 bei Faktor 100 => Sensor53 c1 1160826
+if ((gpreis<=0) or (gpreis>=10)) {
+gpreis=0.12
+grundpreis=0
+}
+if ((brennwert<=5) or (brennwert>=15)) {
+brennwert=11
+}
+if ((zzahl<=0.5) or (zzahl>=1.5)) {
+zzahl=0.95
+}
+if ((deb<50) or (deb>5000)) {
+deb=500
+}
+ocs=gpreis+grundpreis+brennwert+zzahl+deb
+#setsub
+if ((sett>0) and (wm==0)) {
+wcs {s}Zählerstand neu (m³){m}<input type=number step=0.01 placeholder=%2GasTotal% onfocusin=pr(0) onfocusout=pr(1) onchange="siva(value,'zneu')">{e}
+wcs {s}Gaspreis (€/kWh){m}<input type=number step=0.001 value=%3gpreis% onfocusin=pr(0) onfocusout=pr(1) onchange="siva(value,'gpreis')">{e}
+wcs {s}Grundpreis (€/Monat){m}<input type=number step=0.01 value=%2grundpreis% onfocusin=pr(0) onfocusout=pr(1) onchange="siva(value,'grundpreis')">{e}
+wcs {s}Brennwert (kWh/m³){m}<input type=number step=0.001 value=%3brennwert% onfocusin=pr(0) onfocusout=pr(1) onchange="siva(value,'brennwert')">{e}
+wcs {s}Zustandszahl{m}<input type=number step=0.0001 value=%4zzahl% onfocusin=pr(0) onfocusout=pr(1) onchange="siva(value,'zzahl')">{e}
+wcs {s}Entprellung (ms){m}<input type=number step=10 value=%0deb% onfocusin=pr(0) onfocusout=pr(1) onchange="siva(value,'deb')">{e}
+wcs {s}{m}<small>Änderungen werden automatisch gespeichert</small>{e}
+}
 ;-- SML --
 >M 1
 ; Setupline
-+1,14,c,1,-500,Gas
++1,14,c,1,-%0deb%,Gas
 1,1-0:1.8.0*255(@%factor%,Gesamtverbrauch,m3,total,18)
 ; -- JEDE SEKUNDE --
 >S
@@ -68,7 +90,27 @@ if (sml[1]>0) {
 smlj=1
 }
 ; Zaehlerstand jede Sekunde uebernehmen (sonst nach Neustart bis zu 60 s negative Anzeige)
+if (sml[1]>0) {
 GasTotal=sml[1]
+}
+if (zneu>0) {
+if (GasTotal<1) {
+dval=0
+mval=0
+yval=0
+}
+=>sensor53 c1 %0(zneu*factor)%
+zneu=0
+save=1
+}
+if (deb<50) {
+deb=50
+}
+tmp=gpreis+grundpreis+brennwert+zzahl+deb
+if (tmp!=ocs) {
+ocs=tmp
+save=1
+}
 ; Warte auf NTP
 if (year<2020) {
 print NTP not ready
@@ -151,3 +193,5 @@ Gesamtkosten{m}%2(GasTotal*brennwert*zzahl*gpreis)% €
 ; Zeit
 Datum{m}%s(2.0day)%.%s(2.0month)%.%s(2.0year)% - %s(2.0hours)%:%s(2.0mins)%:%s(2.0secs)%
 Uptime{m}%utm%
+bu(sett "Einstellungen schliessen" "Sonstige Einstellungen")
+%=#setsub

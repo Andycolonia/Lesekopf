@@ -1,4 +1,4 @@
->D 10
+>D 30
 ;*****
 ; Gaszähler
 ;
@@ -13,25 +13,63 @@
 ; 1 imp ≙ 0,1 m³   =>  10
 ; 1 imp ≙ 1,0 m³   =>  1
 factor=100
-; >>> ABRECHNUNGSDATEN - alle Werte von der Gasrechnung  <<<
-; Gaspreis pro kWh in EUR (z.B. 0.12 = 12 Cent/kWh)
-gpreis=0.12
-; Brennwert in kWh/m3 (ca. 10.0 - 11.5)
-brennwert=11.0
-; Zustandszahl / z-Zahl (meist ca. 0.95)
-zzahl=0.95
+; Preise/Entprellung: Startseite > Sonstige Einstellungen
+p:gpreis=0.12
+p:brennwert=11
+p:zzahl=0.95
+p:deb=500
+zneu=0
+sett=0
+ocs=0
+tmp=0
 >B
 =>sensor53 r
 ;
-; Anfangszählerstand NICHT hier setzen (wuerde bei jedem Neustart den Zaehler zuruecksetzen).
-; Einmalig in der Konsole setzen: Sensor53 c1 <Zaehlerstand*Faktor>   Bsp. 11608.26 m3 bei Faktor 100 => Sensor53 c1 1160826
-;
+if ((gpreis<=0) or (gpreis>=10)) {
+gpreis=0.12
+}
+if ((brennwert<=5) or (brennwert>=15)) {
+brennwert=11
+}
+if ((zzahl<=0.5) or (zzahl>=1.5)) {
+zzahl=0.95
+}
+if ((deb<50) or (deb>5000)) {
+deb=500
+}
+; ESP32-C3: Reedkontakt am Tasmota-Counter (GPIO4)
+=>Backlog CounterDebounceLow %0deb%;CounterDebounceHigh %0deb%;CounterDebounce %0(deb*2)%
+ocs=gpreis+brennwert+zzahl+deb
+#setsub
+if ((sett>0) and (wm==0)) {
+wcs {s}Zählerstand neu (m³){m}<input type=number step=0.01 placeholder=%2sml[1]% onfocusin=pr(0) onfocusout=pr(1) onchange="siva(value,'zneu')">{e}
+wcs {s}Gaspreis (€/kWh){m}<input type=number step=0.001 value=%3gpreis% onfocusin=pr(0) onfocusout=pr(1) onchange="siva(value,'gpreis')">{e}
+wcs {s}Brennwert (kWh/m³){m}<input type=number step=0.001 value=%3brennwert% onfocusin=pr(0) onfocusout=pr(1) onchange="siva(value,'brennwert')">{e}
+wcs {s}Zustandszahl{m}<input type=number step=0.0001 value=%4zzahl% onfocusin=pr(0) onfocusout=pr(1) onchange="siva(value,'zzahl')">{e}
+wcs {s}Entprellung (ms){m}<input type=number step=10 value=%0deb% onfocusin=pr(0) onfocusout=pr(1) onchange="siva(value,'deb')">{e}
+wcs {s}{m}<small>Änderungen werden automatisch gespeichert</small>{e}
+}
 >M 1
 ;
 ; Setupline
 +1,0,c,1,-500,Gas
 1,1-0:1.8.0*255(@%factor%,Gesamtverbrauch,m³,total,18)
 >S
+if (zneu>0) {
+=>sensor53 c1 %0(zneu*factor)%
+zneu=0
+=>sensor53 r
+}
+if (deb<50) {
+deb=50
+}
+tmp=gpreis+brennwert+zzahl+deb
+if (tmp!=ocs) {
+ocs=tmp
+=>Backlog CounterDebounceLow %0deb%;CounterDebounceHigh %0deb%;CounterDebounce %0(deb*2)%
+svars
+=>sensor53 r
+}
 ; Zaehlerstand jede volle Stunde (ab Geraetestart) sichern, sonst nur um Mitternacht und bei Neustart.
 ; Stromausfall verliert hoechstens 1 Stunde. Es gibt nur einen Speicherstand, er wird jedes Mal ueberschrieben.
 if (upsecs%3600==0) {
@@ -43,3 +81,5 @@ if (upsecs%3600==0) {
 Verbrauch{m}%2(sml[1]*brennwert*zzahl)% kWh
 Gaspreis{m}%3(gpreis)% €/kWh
 Gesamtkosten{m}%2(sml[1]*brennwert*zzahl*gpreis)% €
+bu(sett "Einstellungen schliessen" "Sonstige Einstellungen")
+%=#setsub
