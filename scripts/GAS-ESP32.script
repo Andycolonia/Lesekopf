@@ -18,6 +18,8 @@ p:gpreis=0.12
 p:brennwert=11
 p:zzahl=0.95
 p:deb=500
+p:debh=500
+p:debc=1000
 zneu=0
 sett=0
 ocs=0
@@ -37,16 +39,24 @@ zzahl=0.95
 if ((deb<50) or (deb>5000)) {
 deb=500
 }
+if ((debh<50) or (debh>5000)) {
+debh=500
+}
+if ((debc<50) or (debc>10000)) {
+debc=1000
+}
 ; ESP32-C3: Reedkontakt am Tasmota-Counter (GPIO4)
-=>Backlog CounterDebounceLow %0deb%;CounterDebounceHigh %0deb%;CounterDebounce %0(deb*2)%
-ocs=gpreis+brennwert+zzahl+deb
+=>Backlog CounterDebounceLow %0deb%;CounterDebounceHigh %0debh%;CounterDebounce %0debc%
+ocs=gpreis+brennwert+zzahl+deb+debh+debc
 #setsub
 if ((sett>0) and (wm==0)) {
 wcs {s}Zählerstand neu (m³){m}<input type=number step=0.01 placeholder=%2sml[1]% onfocusin=pr(0) onfocusout=pr(1) onchange="siva(value,'zneu')">{e}
 wcs {s}Gaspreis (€/kWh){m}<input type=number step=0.001 value=%3gpreis% onfocusin=pr(0) onfocusout=pr(1) onchange="siva(value,'gpreis')">{e}
 wcs {s}Brennwert (kWh/m³){m}<input type=number step=0.001 value=%3brennwert% onfocusin=pr(0) onfocusout=pr(1) onchange="siva(value,'brennwert')">{e}
 wcs {s}Zustandszahl{m}<input type=number step=0.0001 value=%4zzahl% onfocusin=pr(0) onfocusout=pr(1) onchange="siva(value,'zzahl')">{e}
-wcs {s}Entprellung (ms){m}<input type=number step=10 value=%0deb% onfocusin=pr(0) onfocusout=pr(1) onchange="siva(value,'deb')">{e}
+wcs {s}Debounce Low (ms){m}<input type=number step=10 value=%0deb% onfocusin=pr(0) onfocusout=pr(1) onchange="siva(value,'deb')">{e}
+wcs {s}Debounce High (ms){m}<input type=number step=10 value=%0debh% onfocusin=pr(0) onfocusout=pr(1) onchange="siva(value,'debh')">{e}
+wcs {s}Debounce (ms){m}<input type=number step=10 value=%0debc% onfocusin=pr(0) onfocusout=pr(1) onchange="siva(value,'debc')">{e}
 wcs {s}{m}<small>Änderungen werden automatisch gespeichert</small>{e}
 }
 >M 1
@@ -63,10 +73,25 @@ zneu=0
 if (deb<50) {
 deb=50
 }
-tmp=gpreis+brennwert+zzahl+deb
+if (deb>5000) {
+deb=5000
+}
+if (debh<50) {
+debh=50
+}
+if (debh>5000) {
+debh=5000
+}
+if (debc<50) {
+debc=50
+}
+if (debc>10000) {
+debc=10000
+}
+tmp=gpreis+brennwert+zzahl+deb+debh+debc
 if (tmp!=ocs) {
 ocs=tmp
-=>Backlog CounterDebounceLow %0deb%;CounterDebounceHigh %0deb%;CounterDebounce %0(deb*2)%
+=>Backlog CounterDebounceLow %0deb%;CounterDebounceHigh %0debh%;CounterDebounce %0debc%
 svars
 =>sensor53 r
 }

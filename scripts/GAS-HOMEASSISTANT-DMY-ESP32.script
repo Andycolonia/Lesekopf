@@ -12,6 +12,8 @@ p:grundpreis=0
 p:bwert=11
 p:zzahl=0.95
 p:deb=500
+p:debh=500
+p:debc=1000
 zneu=0
 sett=0
 ocs=0
@@ -51,9 +53,15 @@ zzahl=0.95
 if ((deb<50) or (deb>5000)) {
 deb=500
 }
+if ((debh<50) or (debh>5000)) {
+debh=500
+}
+if ((debc<50) or (debc>10000)) {
+debc=1000
+}
 ; ESP32-C3: Reedkontakt am Tasmota-Counter (GPIO4)
-=>Backlog CounterDebounceLow %0deb%;CounterDebounceHigh %0deb%;CounterDebounce %0(deb*2)%
-ocs=gpreis+grundpreis+bwert+zzahl+deb
+=>Backlog CounterDebounceLow %0deb%;CounterDebounceHigh %0debh%;CounterDebounce %0debc%
+ocs=gpreis+grundpreis+bwert+zzahl+deb+debh+debc
 kfak=bwert*zzahl
 pm3=kfak*gpreis
 #setsub
@@ -63,7 +71,9 @@ wcs {s}Gaspreis (€/kWh){m}<input type=number step=0.001 value=%3gpreis% onfocu
 wcs {s}Grundpreis (€/Monat){m}<input type=number step=0.01 value=%2grundpreis% onfocusin=pr(0) onfocusout=pr(1) onchange="siva(value,'grundpreis')">{e}
 wcs {s}Brennwert (kWh/m³){m}<input type=number step=0.001 value=%3bwert% onfocusin=pr(0) onfocusout=pr(1) onchange="siva(value,'bwert')">{e}
 wcs {s}Zustandszahl{m}<input type=number step=0.0001 value=%4zzahl% onfocusin=pr(0) onfocusout=pr(1) onchange="siva(value,'zzahl')">{e}
-wcs {s}Entprellung (ms){m}<input type=number step=10 value=%0deb% onfocusin=pr(0) onfocusout=pr(1) onchange="siva(value,'deb')">{e}
+wcs {s}Debounce Low (ms){m}<input type=number step=10 value=%0deb% onfocusin=pr(0) onfocusout=pr(1) onchange="siva(value,'deb')">{e}
+wcs {s}Debounce High (ms){m}<input type=number step=10 value=%0debh% onfocusin=pr(0) onfocusout=pr(1) onchange="siva(value,'debh')">{e}
+wcs {s}Debounce (ms){m}<input type=number step=10 value=%0debc% onfocusin=pr(0) onfocusout=pr(1) onchange="siva(value,'debc')">{e}
 wcs {s}{m}<small>Änderungen werden automatisch gespeichert</small>{e}
 }
 >M 1
@@ -96,10 +106,25 @@ save=1
 if (deb<50) {
 deb=50
 }
-tmp=gpreis+grundpreis+bwert+zzahl+deb
+if (deb>5000) {
+deb=5000
+}
+if (debh<50) {
+debh=50
+}
+if (debh>5000) {
+debh=5000
+}
+if (debc<50) {
+debc=50
+}
+if (debc>10000) {
+debc=10000
+}
+tmp=gpreis+grundpreis+bwert+zzahl+deb+debh+debc
 if (tmp!=ocs) {
 ocs=tmp
-=>Backlog CounterDebounceLow %0deb%;CounterDebounceHigh %0deb%;CounterDebounce %0(deb*2)%
+=>Backlog CounterDebounceLow %0deb%;CounterDebounceHigh %0debh%;CounterDebounce %0debc%
 save=1
 kfak=bwert*zzahl
 pm3=kfak*gpreis
